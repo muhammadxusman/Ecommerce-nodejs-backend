@@ -9,6 +9,7 @@ const {
   updateProduct,
   deleteProduct,
   publicList,
+  getAllProducts,
 } = require("../controllers/products.controller");
 
 // Public catalog
@@ -32,5 +33,8 @@ router.patch("/update", authGuard, requireRoles("seller", "admin"), updateProduc
 
 // Delete (body-only), owner or admin
 router.post("/delete", authGuard, requireRoles("seller", "admin"), deleteProduct);
+
+
+router.get("/all-products", getAllProducts);
 
 module.exports = router;

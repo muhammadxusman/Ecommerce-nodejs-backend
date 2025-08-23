@@ -147,3 +147,18 @@ exports.publicList = async (req, res) => {
     return res.status(500).json({ message: "Server error" });
   }
 };
+
+
+
+// GET /api/products/all  (public: fetch every product, newest first)
+exports.getAllProducts = async (req, res) => {
+  try {
+    const products = await Product.findAll({
+      include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+    });
+    return res.json({ products });
+  } catch (err) {
+    console.error("getAllProducts error:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
