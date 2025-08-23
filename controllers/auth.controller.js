@@ -4,7 +4,7 @@ const { User } = require("../models");
 
 const signToken = (user) =>
   jwt.sign(
-    { id: user.id, role: user.role },             // minimal payload
+    { id: user.id, role: user.role, name: user.name, email: user.email, isApproved: user.isApproved }, // minimal payload
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
@@ -21,6 +21,7 @@ exports.register = async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(422).json({ errors: errors.array() });
     }
+
     const { name, email, password, role } = req.body;
 
     if (role === "admin") {
@@ -34,18 +35,15 @@ exports.register = async (req, res) => {
 
     const user = await User.create({ name, email, password, role });
     // buyers are auto-approved; sellers must wait for admin approval
-    const token = signToken(user);
 
     res.status(201).json({
-      message: "Registered successfully",
+      message: "Registered successfully, please login to continue",
       user,
-      token,
       note:
         user.role === "seller"
           ? "Seller accounts require admin approval before uploading products."
           : undefined,
     });
-
   } catch (err) {
     console.error("Register error:", err);
     res.status(500).json({ message: "Internal server error" });
@@ -67,30 +65,22 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
     const user = await User.scope(null).findOne({ where: { email } }); // scope(null) to access password getter
 
-
-    if (!email || !email.trim()) {
-        return res.status(400).json({ message: "All fields are required" });
-
+    if (!email || !email.trim() || !password) {
+      return res.status(400).json({ message: "All fields are required" });
     }
 
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    // We must load the raw password hash via getDataValue
     const ok = await user.comparePassword(password);
     if (!ok) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    if (user.role === "admin") {
-      return res.status(403).json({ message: "Admin accounts cannot log in via this endpoint" });
-    }
-
-
     const token = signToken(user);
     res.json({
-      message: "Logged in",
+      message: "Logged in successfully",
       user,
       token,
       note:
